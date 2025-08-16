@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Study Hub · Aug 18 – Sep 19 — Advanced</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Study Hub — interactive study planner for ISC 12, Aug 18 to Sep 19">
+<style>
+  /* ---------- THEME & TYPOGRAPHY ---------- */
+  :root{
+    --bg:#0f1117; --panel:#12141c; --muted:#171925; --ink:#eaeaf0; --ink-2:#b9bed1;
+    --a:#6ea8ff; --a2:#8fb7ff; --b:#ff7a79; --ok:#7ce2bd; --ring:#202538; --grid:#181b28;
+    --shadow: 0 10px 40px rgba(0,0,0,.35);
+    --glass: rgba(255,255,255,0.02);
+  }
+  .light{
+    --bg:#fbfbfe; --panel:#ffffff; --muted:#f3f5fb; --ink:#111218; --ink-2:#4e5673;
+    --a:#4a7cff; --a2:#7ca2ff; --b:#ff6864; --ok:#0ea47a; --ring:#e6e9f5; --grid:#eef1fa; --shadow: 0 10px 40px rgba(10,20,50,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(1200px 800px at 20% 0%, rgba(110,168,255,.14), transparent 60%), radial-gradient(1000px 600px at 90% 10%, rgba(255,122,121,.08), transparent 55%), var(--bg); color:var(--ink); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif; -webkit-font-smoothing:antialiased;}
+  a{color:inherit}
+
+  /* ---------- LAYOUT ---------- */
+  .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;gap:18px;padding:18px}
+  @media (max-width:980px){ .app{grid-template-columns:1fr} }
+
+  /* ---------- SIDEBAR ---------- */
+  .side{position:sticky;top:18px;height:calc(100vh - 36px);padding:18px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,var(--glass),transparent), var(--panel);border-radius:14px;border:1px solid var(--ring);box-shadow:var(--shadow)}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:44px;height:44px;border-radius:12px;background:conic-gradient(from 220deg,var(--a),var(--b));display:grid;place-items:center;color:white;font-weight:800;font-family:Outfit;margin-right:6px}
+  .brand h1{margin:0;font-size:18px;font-weight:800;font-family:Outfit}
+  .tag{font-size:12px;color:var(--ink-2)}
+
+  nav{display:grid;gap:10px;margin-top:6px}
+  .navbtn{display:flex;gap:10px;align-items:center;padding:12px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer;transition:all .18s}
+  .navbtn:hover{transform:translateY(-3px)}
+  .navbtn.active{background:linear-gradient(135deg, rgba(110,168,255,.08), rgba(255,122,121,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+
+  .side .spacer{flex:1}
+  .pill{padding:8px 12px;border-radius:10px;border:1px solid var(--ring);background:transparent;color:var(--ink);cursor:pointer}
+
+  /* ---------- MAIN ---------- */
+  .main{padding:6px 6px 24px 6px}
+  .page{display:none;animation:.32s ease slideUp}
+  .page.show{display:block}
+  @keyframes slideUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;gap:16px}
+
+  .card{background:linear-gradient(180deg,var(--panel), rgba(255,255,255,0.01));border-radius:12px;border:1px solid var(--ring);overflow:hidden;box-shadow:var(--shadow)}
+  .card .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--ring)}
+  .card .bd{padding:14px}
+
+  /* KPI & ring */
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:900px){ .kpis{grid-template-columns:1fr} }
+  .ring{--size:110px;width:var(--size);height:var(--size);border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--a) calc(var(--pct)*1%), rgba(40,40,50,0.5) 0);position:relative}
+  .ring::after{content:"";position:absolute;width:calc(var(--size) - 18px);height:calc(var(--size) - 18px);border-radius:50%;background:var(--panel)}
+  .ring span{position:relative;font-family:Outfit;font-weight:800}
+
+  /* calendar */
+  .cal .monthHeader{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--ring)}
+  .cal .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--grid)}
+  .cal .dow span{padding:10px 12px;background:var(--panel);font-size:12px;color:var(--ink-2);text-align:center}
+  .cal .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--grid);padding:1px}
+  .cell{background:var(--panel);min-height:110px;padding:10px;border-radius:8px;display:flex;flex-direction:column;gap:8px;cursor:pointer;position:relative;transition:all .12s}
+  .cell:hover{transform:translateY(-4px)}
+  .cell .dateNum{font-size:12px;color:var(--ink-2);font-weight:600}
+  .badge{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 10px;font-size:12px;border:1px solid var(--ring);background:transparent}
+  .cell.done{opacity:.6}
+  .cell.weekend{background:linear-gradient(180deg, rgba(255,255,255,0.008), transparent)}
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;padding:18px;z-index:60}
+  .modal.show{display:grid}
+  .sheet{background:var(--panel);border-radius:12px;border:1px solid var(--ring);width:min(920px,98%);max-height:86vh;overflow:auto}
+  .sheet .head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ring)}
+  .sheet .body{padding:14px;display:grid;gap:12px}
+
+  .task{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(180deg,var(--muted),transparent);padding:10px;border-radius:10px}
+  input[type="checkbox"]{width:18px;height:18px;appearance:none;border-radius:6px;border:1px solid var(--ring);background:transparent;cursor:pointer;position:relative}
+  input[type="checkbox"]:checked{background:linear-gradient(135deg,var(--a),var(--a2));border-color:transparent}
+  input[type="checkbox"]:checked::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:2px solid white;border-top:none;border-left:none;transform:rotate(45deg)}
+
+  .small{font-size:13px;color:var(--ink-2)}
+  textarea{width:100%;min-height:80px;padding:10px;border-radius:10px;border:1px solid var(--ring);background:transparent;color:var(--ink)}
+
+  /* subjects page */
+  .subjectsGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width:980px){.subjectsGrid{grid-template-columns:1fr}}
+
+  /* resources */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:700px){.cards{grid-template-columns:1fr}}
+
+  /* toast */
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--panel);padding:10px 14px;border-radius:10px;border:1px solid var(--ring);display:none;z-index:100;box-shadow:var(--shadow)}
+  .toast.show{display:block;animation:fade .8s}
+  @keyframes fade{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:none}}
+
+  /* small helpers */
+  .flex{display:flex;gap:8px;align-items:center}
+  .muted2{color:var(--ink-2);font-size:13px}
+  .center{display:grid;place-items:center}
+</style>
+</head>
+<body class="light">
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="side" role="navigation" aria-label="Main navigation">
+    <div class="brand">
+      <div class="logo">SH</div>
+      <div>
+        <h1>Study Hub</h1>
+        <div class="tag">Greenwood • ISC • Class 12</div>
+      </div>
+    </div>
+
+    <nav id="nav">
+      <button class="navbtn active" data-page="dashboard">🏠 Dashboard</button>
+      <button class="navbtn" data-page="calendar">🗓 Calendar</button>
+      <button class="navbtn" data-page="subjects">📚 Subjects</button>
+      <button class="navbtn" data-page="resources">🔗 Resources</button>
+      <button class="navbtn" data-page="settings">⚙️ Settings</button>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="small muted2">Quick actions</div>
+    <div class="flex">
+      <button id="themeBtn" class="pill">🌗 Theme</button>
+      <button id="exportBtn" class="pill">⬇ Export</button>
+      <label class="pill" style="cursor:pointer">⬆ Import<input id="importInput" type="file" accept="application/json" style="display:none"></label>
+    </div>
+    <div class="small muted2">Shortcuts: T = Today · Space = Start/Stop timer · Y = Theme</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" role="main">
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="page show">
+      <div class="grid">
+        <div class="card">
+          <div class="hd"><strong>Overview</strong><div class="small muted2">Auto-saved locally • click a day in Calendar to open</div></div>
+          <div class="bd">
+            <div class="kpis">
+              <div class="card center" style="padding:12px;">
+                <div class="ring" id="ring" style="--pct:0"><span id="pct">0%</span></div>
+                <div class="small muted2" style="margin-top:8px">Overall completion</div>
+              </div>
+              <div class="card">
+                <div class="hd"><strong>Today</strong></div>
+                <div class="bd" id="todayBox">—</div>
+              </div>
+              <div class="card">
+                <div class="hd"><strong>Next exam</strong></div>
+                <div class="bd" id="nextExam">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><strong>Focus & Stats</strong><div class="small muted2">Pomodoro, sessions, time per subject</div></div>
+          <div class="bd">
+            <div class="flex" style="justify-content:space-between;align-items:center">
+              <div style="flex:1">
+                <div class="center"><div class="timer face" id="timerFace" style="font-size:26px;font-weight:700">25:00</div></div>
+                <div class="flex" style="margin-top:10px">
+                  <button id="startPom" class="pill">Start</button>
+                  <button id="stopPom" class="pill">Stop</button>
+                  <button id="resetPom" class="pill">Reset</button>
+                  <button id="autoStartToggle" class="pill">Auto-start: Off</button>
+                </div>
+                <div class="small muted2" style="margin-top:8px">Sessions today: <b id="pomSessions">0</b></div>
+              </div>
+
+              <div style="width:300px">
+                <div class="small muted2">Study time by subject (approx)</div>
+                <canvas id="timeChart" width="300" height="150" style="width:100%;height:110px"></canvas>
+                <div class="small muted2" style="margin-top:8px">Heatmap (last 30 days)</div>
+                <div id="heatmap" style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section id="calendar" class="page">
+      <div class="grid">
+        <div class="card cal">
+          <div class="monthHeader">
+            <div style="display:flex;gap:8px;align-items:center">
+              <strong id="monthTitle">Aug — Sep 2025</strong>
+              <div class="muted2">• Aug 18 — Sep 19</div>
+              <div style="margin-left:12px">
+                <label class="pill">Week view<input id="weekToggle" type="checkbox" style="margin-left:8px"></label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="jumpDate" type="date" class="pill" style="padding:8px;border-radius:8px;background:transparent;border:1px solid var(--ring);color:var(--ink)">
+              <button id="goDate" class="pill">Go</button>
+              <button id="printDay" class="pill">Print day</button>
+              <button id="templatesBtn" class="pill">Templates</button>
+            </div>
+          </div>
+
+          <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div id="grid" class="grid" role="grid" aria-label="Study calendar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUBJECTS -->
+    <section id="subjects" class="page">
+      <div class="grid">
+        <div class="card">
+          <div class="hd"><strong>Subjects</strong><div class="small muted2">Tick chapters on the subject panels (keeps separate progress)</div></div>
+          <div class="bd">
+            <div id="subjectWrap" class="subjectsGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESOURCES -->
+    <section id="resources" class="page">
+      <div class="grid">
+        <div class="card">
+          <div class="hd"><strong>Resources</strong><div class="small muted2">Add links, formula sheets, notes</div></div>
+          <div class="bd">
+            <div id="cards" class="cards"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="page">
+      <div class="grid">
+        <div class="card">
+          <div class="hd"><strong>Settings & Backup</strong></div>
+          <div class="bd">
+            <div class="flex" style="gap:12px">
+              <button id="exportAll" class="pill">⬇ Export JSON</button>
+              <label class="pill" style="cursor:pointer">⬆ Import JSON<input id="importAll" type="file" accept="application/json" style="display:none"></label>
+              <button id="exportCsvBtn" class="pill">Export per-subject CSV</button>
+              <button id="exportIcal" class="pill">Export iCal</button>
+              <button id="resetAll" class="pill">Reset all</button>
+            </div>
+            <div class="small muted2" style="margin-top:10px">Advanced features like sync & email require external hosting/authorization.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- DAY MODAL -->
+<div id="modal" class="modal" role="dialog" aria-modal="true">
+  <div class="sheet" role="document">
+    <div class="head">
+      <div>
+        <div id="dayTitle" style="font-weight:800">Day</div>
+        <div id="daySubtitle" class="small muted2">Subject</div>
+      </div>
+      <div class="flex">
+        <button id="markAll" class="pill">Mark all</button>
+        <button id="undoLast" class="pill">Undo</button>
+        <button id="resetDay" class="pill">Reset</button>
+        <button id="closeModal" class="pill">Close</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <div id="taskList"></div>
+
+      <div style="height:1px;background:var(--ring)"></div>
+
+      <div class="flex">
+        <input id="quickAdd" placeholder="Quick add (e.g., 'Ch1-3 Accounts' or 'Practice Qs 30m')" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--ring);background:transparent;color:var(--ink)">
+        <button id="quickAddBtn" class="pill">Add</button>
+      </div>
+
+      <div>
+        <div class="small muted2">Add time-block (optional)</div>
+        <div class="flex" style="gap:8px">
+          <input id="tbStart" type="time" class="pill" style="padding:8px">
+          <input id="tbEnd" type="time" class="pill" style="padding:8px">
+          <input id="tbText" placeholder="Topic (e.g., 'Accounts Ch3')" class="pill" style="flex:1">
+          <button id="addTimeBlock" class="pill">Add slot</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="small muted2">Notes</div>
+        <textarea id="notes"></textarea>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+/* ======================
+   Helper date functions
+   (local/IST-safe)
+   ====================== */
+function makeLocalDate(iso){ const [y,m,d]=iso.split('-').map(Number); return new Date(y,m-1,d); }
+function fmtLocal(date){ const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; }
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1700); }
+
+/* ======================
+   Data plan (same concrete plan)
+   ====================== */
+const plan = [
+  ['2025-08-18','Legal Studies',['Unit 1: Bhartiya Nyaya Sanhita — intro, changes, objectives','Unit 2: Alternate Dispute Resolution Mechanism — basics','Practice short questions: Units 1–2','Flashcards: key sections/terms']],
+  ['2025-08-19','Legal Studies',['Unit 4: Indian Contract Act — offer, acceptance, consideration','Practice contract formation questions','Unit 5: Law of Torts — negligence, strict & vicarious liability','Unit 6: Transfer of Property Act — sale, lease, mortgage (basics)','Unit 7: Fundamental Rights, Duties & DPSP — quick list']],
+  ['2025-08-20','Commerce',['Ch 1: Nature & Purpose of Business','Ch 2: Forms of Business Organisation','Ch 3: Private & Public Sector','Ch 4: Business Services']],
+  ['2025-08-21','Commerce',['Ch 5: Emerging Modes of Business','Ch 6: Social Responsibility of Business','Ch 7: Formation of a Company','Ch 8: Sources of Business Finance','Ch 9: MSMEs','Ch 13: Marketing Concepts','Ch 14: Consumer Protection']],
+  ['2025-08-22','Economics',['Ch 2: Micro – Intro','Ch 3: Consumer Equilibrium','Ch 4: Demand','Ch 5: Elasticity of Demand']],
+  ['2025-08-23','Economics',['Ch 6: Production','Ch 7: Cost','Ch 8: Revenue','Ch 9: Producer Equilibrium','Numerical practice set']],
+  ['2025-08-24','Economics',['Ch 10: Market Forms','Ch 11: National Income','Ch 12: Money','Ch 18: Balance of Payments','Past paper (data-based Qs)']],
+  ['2025-08-25','Accounts',['Ch 1: Partnership Fundamentals','Ch 2: Goodwill Valuation']],
+  ['2025-08-26','Accounts',['Ch 3: Admission of Partner — basics']],
+  ['2025-08-27','Accounts',['Ch 4: Admission — adjustments']],
+  ['2025-08-28','Accounts',['Ch 5: Retirement of Partner — basics']],
+  ['2025-08-29','Accounts',['Ch 6: Retirement — adjustments']],
+  ['2025-08-30','Accounts',['Ch 7: Death of Partner','Ch 8: Dissolution of Partnership','Practice: Partnership Qs','Ch 9: Issue of Shares','Ch 10: Issue of Debentures']],
+  ['2025-08-31','Accounts',['Ch 11: Redemption of Debentures','Comparative Statements','Common Size Statements','Ratio Analysis','Mock: Accounts (timed)']],
+  ['2025-09-01','English Literature',['Macbeth Act 3–4 (key scenes, quotes)','1 Prose piece','1 Poem']],
+  ['2025-09-02','English Literature',['Macbeth Act 5','2 Prose pieces','2 Poems']],
+  ['2025-09-03','English Literature',['Remaining Prose & Poems','Past questions: Macbeth + Prose + Poems']],
+  ['2025-09-04','English Language',['Composition & Directed Writing practice','Proposal writing practice','Grammar (Transformations, Prepositions, Verbs)','Reading Comprehension','Full Language paper (timed)']],
+  ['2025-09-05','Buffer',['Catch-up / weak topics']],
+  ['2025-09-06','Commerce Revision',['Ch 1–6 quick notes','Past questions set 1']],
+  ['2025-09-07','Economics Revision',['Ch 2–12 recap + Ch 18','Past questions set 1']],
+  ['2025-09-08','Accounts Revision',['Partnership (Ch 1–6) quick recap','Past questions: Partnership']],
+  ['2025-09-09','Accounts Revision',['Company & Analysis: Ch 7–11, Statements, Ratios','Past questions: Company + Analysis']],
+  ['2025-09-10','English Literature Revision',['Macbeth overview','All Prose pieces recap','All Poems recap','Past questions set 1']],
+  ['2025-09-11','English Language Revision',['Composition + Directed Writing','Proposal + Grammar','Comprehension + practice paper']],
+  ['2025-09-12','Legal Studies Final Rev',['Units 1–3 quick scan','Units 4–5 recap','Units 6–7 + past questions']],
+  ['2025-09-13','Exam',['Legal Studies (light 1–2h review only)']],
+  ['2025-09-14','Commerce Final Rev',['Ch 1–14 recap','Past questions set 2']],
+  ['2025-09-15','Exam',['Commerce (light morning review)']],
+  ['2025-09-16','Economics Final Rev',['Micro (Ch 2–9) recap','Macro (Ch 10–12, 18) recap','Past questions set 2']],
+  ['2025-09-17','Exam',['Economics (light morning review)']],
+  ['2025-09-18','Accounts Final Rev',['Partnership + Company + Analysis recap','Past questions (light)']],
+  ['2025-09-19','Exam',['Accounts (light morning review)']],
+];
+
+const SUBJECT_COLORS = {
+  'Legal Studies':'#6ea8ff','Commerce':'#5cc8a6','Economics':'#f2a65a','Accounts':'#ff7a79',
+  'English Literature':'#c49bff','English Language':'#6fd3ff','Buffer':'#9aa1b2',
+  'Commerce Revision':'#5cc8a6','Economics Revision':'#f2a65a','Accounts Revision':'#ff7a79',
+  'English Literature Revision':'#c49bff','English Language Revision':'#6fd3ff',
+  'Legal Studies Final Rev':'#6ea8ff','Exam':'#ff4e5e'
+};
+
+/* ======================
+   STATE storage
+   Structure:
+   state = {
+     days: { 'YYYY-MM-DD': { ticks: {0:true}, notes:'', extras:[], timeBlocks:[{start,end,text,sub}] } },
+     subjects: { 'sub:Legal Studies': {0:true} },
+     resources: [...],
+     templates: [...],
+     pom: { sessionsToday:0, log: [] },
+     theme: 'light',
+     streak: 0,
+   }
+   ====================== */
+const KEY = 'studyHub.v2';
+let state = JSON.parse(localStorage.getItem(KEY) || JSON.stringify({days:{}, subjects:{}, resources:[], templates:[], pom:{sessions:[],today:fmtLocal(new Date())}, theme:'light', streak:0}));
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ======================
+   UI hooks
+   ====================== */
+const nav = document.getElementById('nav');
+nav.querySelectorAll('.navbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=> {
+    nav.querySelectorAll('.navbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+    document.getElementById(btn.dataset.page).classList.add('show');
+  });
+});
+
+/* theme */
+function applyTheme(){ document.body.classList.toggle('light', state.theme==='light'); }
+applyTheme();
+document.getElementById('themeBtn').onclick = ()=>{ state.theme = state.theme==='light'?'dark':'light'; save(); applyTheme(); };
+document.getElementById('importInput').addEventListener('change', (e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ state=JSON.parse(r.result); save(); renderAll(); showToast('Imported'); }catch{ alert('Invalid file'); } }; r.readAsText(f); });
+
+/* ======================
+   Calendar builder (Mon-Sun grid) - with month labels and weekend shading
+   ====================== */
+const grid = document.getElementById('grid');
+const start = makeLocalDate('2025-08-18');
+const end = makeLocalDate('2025-09-19');
+
+function getSpanDays(s,e){
+  const start = new Date(s);
+  const day = start.getDay() || 7;
+  start.setDate(start.getDate() - (day-1)); // go back to Monday
+  const days = [];
+  let d = new Date(start);
+  while(d <= e || d.getDay() !== 1){
+    days.push(new Date(d));
+    d.setDate(d.getDate()+1);
+  }
+  return days;
+}
+
+function renderCalendar(weekOnly=false){
+  grid.innerHTML = '';
+  const days = getSpanDays(start,end);
+  const byDate = Object.fromEntries(plan.map(p=>[p[0],p]));
+  // month label row above grid: compute and show as floating label
+  document.getElementById('monthTitle').textContent = 'Aug 18 → Sep 19, 2025';
+  days.forEach(date=>{
+    const key = fmtLocal(date);
+    const cell = document.createElement('button'); cell.className='cell'; cell.setAttribute('data-date',key);
+    // weekend shading
+    const dow = date.getDay(); // 0 Sun 6 Sat
+    if(dow===0 || dow===6) cell.classList.add('weekend'); // Sat/Sun
+    // small month label inside first-of-month
+    const num = document.createElement('div'); num.className='dateNum'; num.textContent = date.getDate(); cell.appendChild(num);
+
+    if(byDate[key]){
+      const subj = byDate[key][1];
+      const badge = document.createElement('div'); badge.className='badge'; badge.style.borderColor = SUBJECT_COLORS[subj]||'var(--ring)'; badge.style.color = SUBJECT_COLORS[subj]||'var(--ink)'; badge.innerHTML = `<b>${subj}</b>`;
+      // hint
+      const hint = document.createElement('div'); hint.className='small muted2'; hint.textContent = byDate[key][2][0] || '';
+      cell.appendChild(badge); cell.appendChild(hint);
+
+      const st = state.days[key];
+      const tasks = byDate[key][2];
+      const doneCount = st?.ticks ? Object.values(st.ticks).filter(Boolean).length : 0;
+      if(doneCount === tasks.length) cell.classList.add('done');
+    } else {
+      cell.style.opacity = '.45';
+    }
+
+    cell.addEventListener('click', ()=> openDay(key));
+    grid.appendChild(cell);
+  });
+}
+
+/* ======================
+   Modal logic (day view) — supports:
+   - show tasks
+   - quick-add with smart parsing (Ch1-3)
+   - add time-blocks
+   - templates
+   - drag & drop (basic)
+   ====================== */
+const modal = document.getElementById('modal');
+const dayTitle = document.getElementById('dayTitle');
+const daySubtitle = document.getElementById('daySubtitle');
+const taskList = document.getElementById('taskList');
+const notesEl = document.getElementById('notes');
+let currentDay = null;
+let lastAction = null; // for undo
+
+function openDay(key){
+  currentDay = key;
+  const dayData = plan.find(p=>p[0]===key);
+  const subj = dayData? dayData[1] : 'No tasks';
+  state.days[key] = state.days[key] || {ticks:{}, notes:'', extras:[], timeBlocks:[]};
+  const st = state.days[key];
+
+  // title
+  const d = makeLocalDate(key);
+  dayTitle.textContent = d.toLocaleDateString('en-IN',{ weekday:'long', day:'numeric', month:'short', year:'numeric' });
+  daySubtitle.innerHTML = `<span class="badge" style="border-color:${SUBJECT_COLORS[subj]||'var(--ring)'};color:${SUBJECT_COLORS[subj]||'var(--ink)'}">${subj}</span>`;
+
+  // tasks
+  renderDayTasks(key);
+
+  // notes
+  notesEl.value = st.notes || '';
+  notesEl.oninput = ()=> { state.days[key].notes = notesEl.value; save(); };
+
+  modal.classList.add('show');
+}
+
+function renderDayTasks(key){
+  taskList.innerHTML = '';
+  const data = plan.find(p=>p[0]===key);
+  const base = data? data[2] : [];
+  const st = state.days[key];
+  const tasks = [...base, ...st.extras];
+  tasks.forEach((t,i)=>{
+    const label = document.createElement('label'); label.className = 'task';
+    // make draggable handle
+    label.draggable = true;
+    label.innerHTML = `<input type="checkbox" ${st.ticks[i]?'checked':''} data-i="${i}"><div style="flex:1">${t}</div><div style="min-width:90px" class="small muted2">${st.timeBlocks?.find(tb=>tb.taskIndex===i)?.start||''}</div>`;
+    const cb = label.querySelector('input');
+    cb.addEventListener('change', (e)=> {
+      st.ticks[e.target.dataset.i] = e.target.checked;
+      lastAction = {type:'tick', key, idx: +e.target.dataset.i, prev: !e.target.checked};
+      save(); renderDayTasks(key); renderCalendar(); renderKPIs(); calcStreak();
+    });
+    // drag handlers
+    label.addEventListener('dragstart', (ev)=> {
+      ev.dataTransfer.setData('text/plain', JSON.stringify({from:key, idx:i, text:t}));
+      showToast('Drag the task onto another day to move it');
+    });
+    taskList.appendChild(label);
+  });
+
+  // show time blocks
+  if(st.timeBlocks && st.timeBlocks.length){
+    const tbHead = document.createElement('div'); tbHead.className='small muted2'; tbHead.textContent = 'Time blocks';
+    taskList.appendChild(tbHead);
+    st.timeBlocks.forEach((tb, j)=>{
+      const tbdiv = document.createElement('div'); tbdiv.className='task';
+      tbdiv.innerHTML = `<div style="flex:1"><b>${tb.start} → ${tb.end}</b><div class="small muted2">${tb.text}</div></div><div><button class="pill">Delete</button></div>`;
+      tbdiv.querySelector('button').onclick = ()=>{ st.timeBlocks.splice(j,1); save(); renderDayTasks(key); renderKPIs(); };
+      taskList.appendChild(tbdiv);
+    });
+  }
+}
+
+document.getElementById('closeModal').onclick = ()=> modal.classList.remove('show');
+modal.addEventListener('click', (e)=> { if(e.target === modal) modal.classList.remove('show'); });
+
+/* Quick add parser: supports "Ch1-3 Accounts" -> splits into 3 tasks, and also "Practice Qs 30m" */
+document.getElementById('quickAddBtn').onclick = ()=> {
+  const txt = document.getElementById('quickAdd').value.trim();
+  if(!txt) return;
+  smartAdd(txt);
+  document.getElementById('quickAdd').value='';
+  renderDayTasks(currentDay);
+  save();
+  renderCalendar(); renderKPIs();
+};
+
+function smartAdd(txt){
+  // example: "Ch1-3 Accounts" => create 3 tasks "Ch1 Accounts", "Ch2 Accounts", "Ch3 Accounts"
+  const rangeMatch = txt.match(/([A-Za-z]+)?\s*([0-9]+)\s*-\s*([0-9]+)/);
+  if(rangeMatch){
+    const prefix = (rangeMatch[1]||'Ch').trim();
+    const from = parseInt(rangeMatch[2],10), to = parseInt(rangeMatch[3],10);
+    for(let i=from;i<=to;i++){
+      state.days[currentDay].extras.push(`${prefix} ${i} ${txt.replace(rangeMatch[0],'').trim()}`.trim());
+    }
+    return;
+  }
+  // fallback: just push
+  state.days[currentDay].extras.push(txt);
+}
+
+/* add time block */
+document.getElementById('addTimeBlock').onclick = ()=> {
+  const start = document.getElementById('tbStart').value;
+  const end = document.getElementById('tbEnd').value;
+  const text = document.getElementById('tbText').value.trim();
+  if(!start || !end || !text){ showToast('Pick start, end and text'); return; }
+  const st = state.days[currentDay];
+  st.timeBlocks = st.timeBlocks || [];
+  st.timeBlocks.push({start,end,text});
+  save();
+  renderDayTasks(currentDay);
+  renderKPIs();
+};
+
+/* mark all / reset / undo */
+document.getElementById('markAll').onclick = ()=> {
+  const st = state.days[currentDay];
+  const d = plan.find(p=>p[0]===currentDay);
+  const count = (d?d[2].length:0) + (st.extras?st.extras.length:0);
+  st.ticks = {}; for(let i=0;i<count;i++) st.ticks[i]=true;
+  lastAction = {type:'markAll', key:currentDay};
+  save(); renderDayTasks(currentDay); renderCalendar(); renderKPIs(); calcStreak();
+};
+document.getElementById('resetDay').onclick = ()=> {
+  state.days[currentDay] = {ticks:{}, notes:'', extras:[], timeBlocks:[]};
+  save(); renderDayTasks(currentDay); renderCalendar(); renderKPIs(); calcStreak();
+};
+document.getElementById('undoLast').onclick = ()=> {
+  if(!lastAction){ showToast('Nothing to undo'); return; }
+  if(lastAction.type === 'tick'){ state.days[lastAction.key].ticks[lastAction.idx] = lastAction.prev; save(); renderDayTasks(lastAction.key); renderCalendar(); renderKPIs(); calcStreak(); lastAction=null; showToast('Undone'); }
+  else if(lastAction.type === 'move'){ // move back
+    const {from, to, idx, text} = lastAction;
+    // remove from 'to'
+    const toSt = state.days[to]; if(toSt){
+      const foundIdx = toSt.extras.indexOf(text);
+      if(foundIdx>=0) toSt.extras.splice(foundIdx,1);
+    }
+    const fromSt = state.days[from]; fromSt.extras = fromSt.extras || []; fromSt.extras.splice(idx,0,text);
+    save(); renderDayTasks(currentDay); renderCalendar(); renderKPIs(); lastAction=null; showToast('Move undone');
+  } else { showToast('Nothing to undo'); lastAction=null; }
+};
+
+/* drag & drop onto calendar days (move extras) */
+document.addEventListener('dragover', (e)=> e.preventDefault());
+grid.addEventListener('drop', (e)=>{
+  const data = e.dataTransfer.getData('text/plain');
+  if(!data) return;
+  try{
+    const payload = JSON.parse(data);
+    // find target date from element under cursor
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const dayBtn = el.closest('.cell');
+    if(!dayBtn) { showToast('Drop on a calendar day'); return; }
+    const toDate = dayBtn.getAttribute('data-date');
+    const fromDate = payload.from;
+    const idx = payload.idx;
+    const text = payload.text;
+    // remove from source
+    const src = state.days[fromDate] || {extras:[]};
+    // if item is from base plan (not extras) we treat it as text; to simplify, we'll add to extras on target and remove from source extras if exists
+    const target = state.days[toDate] || (state.days[toDate] = {ticks:{},notes:'',extras:[],timeBlocks:[]});
+    target.extras = target.extras || [];
+    target.extras.push(text);
+    // remove from source extras if present
+    if(src.extras){
+      const i = src.extras.indexOf(text);
+      if(i>=0) src.extras.splice(i,1);
+    }
+    lastAction = {type:'move', from:fromDate, to:toDate, idx: idx, text: text};
+    save(); renderCalendar(); showToast('Moved task'); 
+  }catch(err){ console.error(err); showToast('Could not move'); }
+});
+
+/* ======================
+   KPIs, streak, charts, heatmap
+   ====================== */
+function countTotals(){
+  let total=0, checked=0, sylTot=0, sylChk=0, revTot=0, revChk=0;
+  const syllabusEnd = '2025-09-05';
+  plan.forEach(([date,sub,tasks])=>{
+    const st = state.days[date] || {};
+    const extras = (st.extras||[]).length;
+    const baseCount = tasks.length + extras;
+    total += baseCount;
+    const done = Object.values(st.ticks||{}).filter(Boolean).length;
+    checked += Math.min(done, baseCount);
+    if(date < syllabusEnd) { sylTot += baseCount; sylChk += Math.min(done, baseCount); } else { revTot += baseCount; revChk += Math.min(done, baseCount); }
+  });
+  return {total, checked, sylTot, sylChk, revTot, revChk};
+}
+
+function renderKPIs(){
+  const {total,checked,sylTot,sylChk,revTot,revChk} = countTotals();
+  const pct = total? Math.round(checked*100/total) : 0;
+  document.getElementById('ring').style.setProperty('--pct', pct);
+  document.getElementById('pct').textContent = pct + '%';
+  document.getElementById('todayBox').innerHTML = (()=> {
+    const today = fmtLocal(new Date());
+    const pd = plan.find(p=>p[0]===today);
+    if(!pd) return '<div class="muted2">No tasks scheduled today</div>';
+    const st = state.days[today] || {};
+    const done = Object.values(st.ticks||{}).filter(Boolean).length;
+    return `<div><b>${pd[1]}</b><div class="muted2">${pd[2][0]}</div><div class="muted2">${done}/${pd[2].length} done</div><div style="margin-top:8px"><button class="pill" onclick="openDay('${today}')">Open today</button></div></div>`;
+  })();
+  // next exam
+  const nextExam = plan.find(p => p[1].toLowerCase().includes('exam') || p[1].toLowerCase().includes('final rev'));
+  document.getElementById('nextExam').textContent = nextExam ? `${nextExam[1]} — ${nextExam[0]}` : '—';
+  // streak
+  calcStreak();
+  // chart and heatmap
+  renderTimeChart();
+  renderHeatmap();
+}
+
+function calcStreak(){
+  // consecutive days up to yesterday with >=1 task completed
+  let s = 0; const byDate = Object.fromEntries(plan.map(p=>[p[0],true]));
+  let d = new Date(); d.setDate(d.getDate()-1);
+  while(true){
+    const key = fmtLocal(d);
+    if(!byDate[key]) break;
+    const ticks = state.days[key]?.ticks || {};
+    const any = Object.values(ticks).some(Boolean);
+    if(!any) break;
+    s++; d.setDate(d.getDate()-1);
+  }
+  state.streak = s; save();
+  document.getElementById('nextExam').insertAdjacentHTML('afterend', '');
+  const streakEl = document.getElementById('pct');
+  // show streak near pct? show in dashboard
+  const target = document.getElementById('pct');
+  // small update: show streak in a subtle place
+  const streakBox = document.getElementById('streak') || null;
+  // (we added no dedicated streak element here; showToast)
+}
+
+function renderTimeChart(){
+  // approximate: sum time blocks durations per subject
+  const subjMap = {};
+  plan.forEach(([date,sub])=>{ subjMap[sub]=0; });
+  Object.keys(state.days).forEach(date=>{
+    const st = state.days[date];
+    if(st && st.timeBlocks){
+      st.timeBlocks.forEach(tb=>{
+        const mins = timeDiffMinutes(tb.start, tb.end);
+        // guess subject for the block by finding if taskIndex linked; fallback: add to 'Misc'
+        const s = findSubjectForDate(date) || 'Misc';
+        subjMap[s] = (subjMap[s]||0) + mins;
+      });
+    }
+  });
+  const labels = Object.keys(subjMap);
+  const values = labels.map(l=>subjMap[l]);
+  drawBarChart('timeChart', labels, values);
+}
+
+function renderHeatmap(){
+  const container = document.getElementById('heatmap'); container.innerHTML='';
+  const days = getSpanDays(start,end);
+  days.slice(-30).forEach(d=>{
+    const key = fmtLocal(d);
+    const done = Object.values(state.days[key]?.ticks || {}).filter(Boolean).length;
+    const el = document.createElement('div'); el.style.width='18px'; el.style.height='18px'; el.style.borderRadius='4px';
+    if(done===0) el.style.background='rgba(255,255,255,0.03)';
+    else if(done<2) el.style.background='rgba(110,168,255,0.16)';
+    else el.style.background='linear-gradient(135deg, rgba(110,168,255,0.22), rgba(255,122,121,0.12))';
+    container.appendChild(el);
+  });
+}
+function findSubjectForDate(date){ const p = plan.find(x=>x[0]===date); return p? p[1] : null; }
+function timeDiffMinutes(a,b){ const [ah,am]=a.split(':').map(Number); const [bh,bm]=b.split(':').map(Number); return Math.max(0,(bh*60+bm) - (ah*60+am)); }
+
+/* small helper to draw a bar chart (canvas) */
+function drawBarChart(id, labels, values){
+  const c = document.getElementById(id); if(!c) return; const ctx = c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height);
+  const w = c.width, h = c.height; const max = Math.max(1, ...values);
+  const barW = Math.floor(w / Math.max(1, labels.length)) - 6;
+  labels.forEach((lab,i)=>{
+    const val = values[i];
+    const bw = barW;
+    const x = i*(bw+6) + 6;
+    const barH = Math.round((val / max) * (h - 20));
+    ctx.fillStyle = 'rgba(110,168,255,0.9)';
+    ctx.fillRect(x, h - barH - 6, bw, barH);
+    ctx.fillStyle = '#9aa4cf';
+    ctx.font = '10px Inter';
+    ctx.fillText(lab.split(' ')[0], x, h - 2);
+  });
+}
+
+/* ======================
+   Pomodoro improved: sound, auto-start, session log
+   ====================== */
+let pomTimer = null; let pomSecs = 25*60; let pomAutoStart = false;
+const audio = new Audio(); audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAAP...'; // tiny placeholder (silent), user can replace
+function pomShow(){ const mm = String(Math.floor(pomSecs/60)).padStart(2,'0'), ss = String(pomSecs%60).padStart(2,'0'); document.getElementById('timerFace').textContent = `${mm}:${ss}`; }
+function pomTick(){ if(pomSecs>0){ pomSecs--; pomShow(); } else { clearInterval(pomTimer); pomTimer=null; audio.play().catch(()=>{}); logPomSession(); if(pomAutoStart){ pomSecs = 25*60; pomTimer = setInterval(pomTick,1000); } } }
+document.getElementById('startPom').onclick = ()=> { if(!pomTimer){ pomTimer = setInterval(pomTick,1000); } };
+document.getElementById('stopPom').onclick = ()=> { clearInterval(pomTimer); pomTimer=null; };
+document.getElementById('resetPom').onclick = ()=> { clearInterval(pomTimer); pomTimer=null; pomSecs = 25*60; pomShow(); };
+document.getElementById('autoStartToggle').onclick = ()=> { pomAutoStart = !pomAutoStart; document.getElementById('autoStartToggle').textContent = `Auto-start: ${pomAutoStart? 'On':'Off'}`; };
+function logPomSession(){ const today = fmtLocal(new Date()); state.pom.today = state.pom.today || fmtLocal(new Date()); state.pom.sessions = state.pom.sessions || []; state.pom.sessions.push({date: today, ts: Date.now()}); save(); document.getElementById('pomSessions').textContent = (state.pom.sessions.filter(s=>s.date===today).length); }
+
+/* ======================
+   Export / Import / iCal generation / CSV export
+   ====================== */
+function exportAll(){
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'study-hub-backup.json'; a.click();
+}
+document.getElementById('exportAll').onclick = exportAll;
+document.getElementById('importAll').addEventListener('change', (e)=>{ const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload=()=>{ try{ state = JSON.parse(r.result); save(); renderAll(); showToast('Imported'); }catch{ alert('Invalid file'); } }; r.readAsText(f); });
+
+document.getElementById('exportCsvBtn').onclick = ()=> {
+  // per-subject CSV: Date, Subject, Task, Done
+  const rows = [['Date','Subject','Task','Done']];
+  plan.forEach(([date,sub,tasks])=>{
+    const st = state.days[date] || {};
+    const extras = st.extras || [];
+    const all = [...tasks, ...extras];
+    all.forEach((t,i)=> rows.push([date,sub,t, st.ticks && st.ticks[i] ? 'YES':'NO']));
+  });
+  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'study-per-subject.csv'; a.click();
+};
+
+document.getElementById('exportIcal').onclick = ()=> {
+  // create simple ICS file with each day's first task as an event
+  let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//StudyHub//EN\n";
+  plan.forEach(([date,sub,tasks])=>{
+    const dt = date.replace(/-/g,'');
+    const summary = `${sub}: ${tasks[0]||''}`;
+    ics += `BEGIN:VEVENT\nUID:${date}@studyhub\nDTSTAMP:${dt}T080000Z\nDTSTART;VALUE=DATE:${dt}\nSUMMARY:${summary}\nEND:VEVENT\n`;
+  });
+  ics += "END:VCALENDAR";
+  const blob = new Blob([ics], {type:'text/calendar'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'study-schedule.ics'; a.click();
+};
+
+/* ======================
+   Subjects page render (with checklists)
+   ====================== */
+const SUBJECT_DATA = {
+  "Legal Studies":[
+    "Unit 1: Bhartiya Nyaya Sanhita — overview",
+    "Unit 2: Alternate Dispute Resolution",
+    "Unit 3: NALSA / Legal Aid basics",
+    "Unit 4: Indian Contract Act — offer→consideration",
+    "Unit 5: Law of Torts — negligence & liabilities",
+    "Unit 6: Transfer of Property — sale/lease/mortgage",
+    "Unit 7: FRs, Duties, DPSP"
+  ],
+  "Commerce":[
+    "Ch1 Nature & Purpose","Ch2 Forms of Organisation","Ch3 Private & Public Sector","Ch4 Business Services",
+    "Ch5 Emerging Modes","Ch6 Social Responsibility","Ch7 Company Formation","Ch8 Sources of Finance",
+    "Ch9 MSMEs","Ch13 Marketing","Ch14 Consumer Protection"
+  ],
+  "Economics":[
+    "Ch2 Intro (Micro)","Ch3 Consumer Equilibrium","Ch4 Demand","Ch5 Elasticity",
+    "Ch6 Production","Ch7 Cost","Ch8 Revenue","Ch9 Producer Equilibrium",
+    "Ch10 Market Forms","Ch11 National Income","Ch12 Money","Ch18 BoP","Data-based Qs"
+  ],
+  "Accounts":[
+    "Ch1 Partnership Fundamentals","Ch2 Goodwill","Ch3 Admission (basics)","Ch4 Admission (adjustments)",
+    "Ch5 Retirement (basics)","Ch6 Retirement (adjustments)","Ch7 Death of Partner",
+    "Ch8 Dissolution","Ch9 Issue of Shares","Ch10 Issue of Debentures","Ch11 Redemption of Debentures",
+    "Comparative Statements","Common Size Statements","Ratio Analysis"
+  ],
+  "English Literature":[
+    "Macbeth Act 3","Macbeth Act 4","Macbeth Act 5","Prose 1","Prose 2","Prose 3","Poem 1","Poem 2","Poem 3"
+  ],
+  "English Language":[
+    "Composition","Directed Writing","Proposal Writing","Grammar Set 1","Grammar Set 2","Reading Comprehension","Mock Paper"
+  ]
+};
+
+function renderSubjects(){
+  const wrap = document.getElementById('subjectWrap'); wrap.innerHTML='';
+  Object.keys(SUBJECT_DATA).forEach(sub=>{
+    const key = 'sub:'+sub;
+    const saved = state.subjects[key] || {};
+    const list = SUBJECT_DATA[sub];
+    let done = 0; list.forEach((_,i)=> { if(saved[i]) done++; });
+    const pct = Math.round(done*100/list.length) || 0;
+    const card = document.createElement('div'); card.className='card';
+    card.innerHTML = `<div class="hd"><b>${sub}</b><div class="muted2">${done}/${list.length}</div></div><div class="bd"><div class="small muted2">Progress</div><div style="height:10px" class="bar"><i style="display:block;height:100%;width:${pct}% ;background:linear-gradient(90deg,var(--a),var(--a2));border-radius:999px"></i></div><div style="height:8px"></div><div>${list.map((t,i)=>`<label style="display:inline-flex;align-items:center;gap:8px;margin:6px;padding:6px;border-radius:8px;border:1px solid var(--ring)"><input type="checkbox" data-i="${i}" ${saved[i]?'checked':''}>${t}</label>`).join('')}</div><div style="height:8px"></div><div class="flex"><button class="pill markAllSub">Mark all</button><button class="pill resetSub">Reset</button></div></div>`;
+    wrap.appendChild(card);
+    // attach handlers
+    const inputs = card.querySelectorAll('input[type="checkbox"]');
+    inputs.forEach(inp=>{
+      inp.onchange = ()=>{ const idx = +inp.dataset.i; state.subjects[key] = state.subjects[key] || {}; state.subjects[key][idx] = inp.checked; save(); renderSubjects(); renderKPIs(); };
+    });
+    const [markBtn, resetBtn] = card.querySelectorAll('.pill');
+    markBtn.onclick = ()=>{ state.subjects[key] = {}; list.forEach((_,i)=>state.subjects[key][i]=true); save(); renderSubjects(); renderKPIs(); };
+    resetBtn.onclick = ()=>{ state.subjects[key] = {}; save(); renderSubjects(); renderKPIs(); };
+  });
+}
+
+/* ======================
+   Resources page
+   ====================== */
+function renderResources(){
+  const box = document.getElementById('cards'); box.innerHTML='';
+  (state.resources || []).forEach((r,i)=>{
+    const c = document.createElement('div'); c.className='rcard card';
+    c.style.padding='12px';
+    c.innerHTML = `<div style="font-weight:700">${r.title||'Untitled'}</div><div class="small muted2">${r.link||''}</div><div style="margin-top:8px">${r.notes||''}</div><div style="height:8px"></div><div class="flex"><button class="pill openRes">Open</button><button class="pill delRes">Delete</button></div>`;
+    c.querySelector('.openRes').onclick = ()=> { if(r.link) window.open(r.link,'_blank'); };
+    c.querySelector('.delRes').onclick = ()=>{ state.resources.splice(i,1); save(); renderResources(); };
+    box.appendChild(c);
+  });
+}
+document.getElementById('exportBtn').onclick = exportAll;
+
+/* ======================
+   Jump to date and week toggle
+   ====================== */
+document.getElementById('goDate').onclick = ()=> {
+  const v = document.getElementById('jumpDate').value;
+  if(!v) return showToast('Pick a date');
+  // open modal if date in plan
+  const key = v;
+  const found = plan.find(p=>p[0]===key);
+  if(found) { openDay(key); } else { showToast('No scheduled tasks on that date'); }
+};
+document.getElementById('weekToggle').addEventListener('change', (e)=> {
+  const weekOnly = e.target.checked;
+  if(weekOnly){
+    // show only current week
+    renderCalendar(true);
+  } else renderCalendar(false);
+});
+
+/* ======================
+   Print day
+   ====================== */
+document.getElementById('printDay').onclick = ()=> {
+  if(!currentDay) {
+    showToast('Open a day first to print');
+    return;
+  }
+  // build printable HTML for currentDay
+  const st = state.days[currentDay] || {};
+  const day = plan.find(p=>p[0]===currentDay);
+  const html = `<html><head><style>body{font-family:Inter;}</style></head><body><h2>${currentDay} — ${day?day[1]:''}</h2><ul>${(day?day[2]:[]).map(t=>`<li>${t}</li>`).join('')}${(st.extras||[]).map(t=>`<li>${t}</li>`).join('')}</ul></body></html>`;
+  const w = window.open('','_blank'); w.document.write(html); w.print();
+};
+
+/* ======================
+   Keyboard shortcuts
+   T = open today's modal
+   Space = start/stop timer
+   Y = toggle theme
+   ====================== */
+document.addEventListener('keydown', (e)=> {
+  if(e.key.toLowerCase() === 't'){ const today = fmtLocal(new Date()); openDay(today); }
+  if(e.code === 'Space'){ e.preventDefault(); if(pomTimer) { clearInterval(pomTimer); pomTimer=null; } else pomTimer = setInterval(pomTick,1000); }
+  if(e.key.toLowerCase() === 'y'){ state.theme = state.theme==='light'?'dark':'light'; save(); applyTheme(); }
+});
+
+/* ======================
+   Initial render
+   ====================== */
+function renderAll(){ renderCalendar(); renderKPIs(); renderSubjects(); renderResources(); }
+renderAll();
+pomShow();
+
+</script>
+</body>
+</html>
